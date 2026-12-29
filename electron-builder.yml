@@ -1,0 +1,13 @@
+appId: app.connector-for-tally
+productName: Connector for Tally
+# Everything is built into dist, so no other packages go along.
+files: ['dist/**', 'package.json', '!node_modules']
+directories: { output: release }
+win:
+  target: nsis
+  icon: icon.png
+nsis:
+  # For this Windows user only, so it needs no administrator.
+  oneClick: true
+  perMachine: false
+  artifactName: Connector-for-Tally-Setup.${ext}

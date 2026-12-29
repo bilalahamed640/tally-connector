@@ -1,0 +1,59 @@
+name: Connector for Windows
+
+# Checks the code, makes the installer, installs it and tries the installed program.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm run installer
+      - name: Install it, as a person would
+        shell: pwsh
+        run: |
+          Start-Process release\Connector-for-Tally-Setup.exe -ArgumentList '/S' -Wait
+          $program = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Connector for Tally.exe' | Select-Object -First 1
+          if (-not $program) { throw 'The program was not installed' }
+          "CONNECTOR_PROGRAM=$($program.FullName)" >> $env:GITHUB_ENV
+      - name: Try the installed program with a stand-in for Tally
+        run: pnpm test:window --trace off
+        env:
+          CONNECTOR_PICTURE: release/window.png
+      - name: It opens nothing to others
+        shell: pwsh
+        run: |
+          Start-Process $env:CONNECTOR_PROGRAM
+          Start-Sleep 10
+          $running = Get-Process 'Connector for Tally'
+          $open = Get-NetTCPConnection -State Listen | Where-Object { $running.Id -contains $_.OwningProcess }
+          $running | Stop-Process -Force
+          if ($open) { $open | Format-Table; throw 'It listens on a port' }
+          "$($running.Count) processes, none listens"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Connector-for-Tally
+          path: |
+            release/Connector-for-Tally-Setup.exe
+            release/window.png

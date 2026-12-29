@@ -1,0 +1,40 @@
+{
+  "name": "connector-for-tally",
+  "productName": "Connector for Tally",
+  "version": "0.1.0",
+  "description": "Reads TallyPrime on this computer and sends its lists to an app",
+  "author": "Connector for Tally",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:window": "playwright test",
+    "installer": "node build.mjs && electron-builder --win --x64 --publish never",
+    "lint": "oxlint --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "fast-xml-parser": "5.12.2",
+    "oxlint": "^1.100.0",
+    "prettier": "^3.10.3",
+    "read-excel-file": "9.3.31",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "write-excel-file": "4.1.21",
+    "zod": "^4.6.7"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  }
+}

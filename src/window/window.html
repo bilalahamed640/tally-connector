@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'"
+    />
+    <title>Connector for Tally</title>
+    <link rel="stylesheet" href="window.css" />
+  </head>
+  <body>
+    <div class="cards">
+      <section aria-labelledby="tally-title">
+        <header>
+          <h2 id="tally-title">Tally</h2>
+          <span id="tally-tag" class="tag"></span>
+        </header>
+        <p id="tally-say"></p>
+        <label id="company-line" hidden
+          >Company
+          <select id="company"></select
+        ></label>
+        <details id="help">
+          <summary>How to open the connection in Tally</summary>
+          <ol>
+            <li>Open TallyPrime and your company.</li>
+            <li>Press F1, then Settings, then Connectivity.</li>
+            <li>Set "TallyPrime acts as" to Both, and the port to 9000.</li>
+            <li>Save, and start Tally again.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Tally has another address or port</summary>
+          <form id="address-form">
+            <input id="address" aria-label="Address of Tally" spellcheck="false" />
+            <button>Use this</button>
+          </form>
+        </details>
+        <div class="buttons"><button id="read" class="main">Read Tally now</button></div>
+      </section>
+      <section aria-labelledby="app-title">
+        <header>
+          <h2 id="app-title">Your app</h2>
+          <span id="app-tag" class="tag"></span>
+        </header>
+        <p id="app-say"></p>
+        <div class="buttons">
+          <button id="connect">Choose the connection file</button>
+          <button id="disconnect" class="plain" hidden>Disconnect</button>
+        </div>
+        <label id="itself-line" hidden>
+          <input type="checkbox" id="itself" /> Start with Windows
+        </label>
+        <p class="note">
+          This program only reads Tally and only sends out. It opens nothing on this computer to
+          others.
+        </p>
+      </section>
+    </div>
+    <p id="problem" role="alert" hidden></p>
+    <section class="lists">
+      <header>
+        <div role="tablist" id="tabs"></div>
+        <button id="save" class="plain">Save as Excel</button>
+      </header>
+      <p id="total"></p>
+      <div class="scroll">
+        <table>
+          <thead id="titles"></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <script src="window.js"></script>
+  </body>
+</html>
