@@ -39,7 +39,7 @@
         </details>
         <div class="buttons"><button id="read" class="main">Read Tally now</button></div>
       </section>
-      <section aria-labelledby="app-title">
+      <section id="app" aria-labelledby="app-title">
         <header>
           <h2 id="app-title">Your app</h2>
           <span id="app-tag" class="tag"></span>
@@ -58,6 +58,28 @@
         </p>
       </section>
     </div>
+    <section id="trial" aria-labelledby="trial-title" hidden>
+      <header>
+        <h2 id="trial-title">Trial: change the stock in Tally</h2>
+        <span class="tag bad">Writes to Tally</span>
+      </header>
+      <p>
+        Only for a test company, and only while it is the one open company. The change becomes a
+        Stock Journal in Tally.
+      </p>
+      <form id="trial-form">
+        <label>Type the name of the test company <input id="trial-company" required /></label>
+        <label
+          >Item
+          <select id="trial-item"></select
+        ></label>
+        <label>New stock <input id="trial-after" inputmode="decimal" required /></label>
+        <label>Day of the entry <input id="trial-day" type="date" required /></label>
+        <button>Look at the change</button>
+      </form>
+      <p class="note">In Educational Mode, Tally takes only the 1st, 2nd and 31st of a month.</p>
+      <ul id="trial-changes"></ul>
+    </section>
     <p id="problem" role="alert" hidden></p>
     <section class="lists">
       <header>

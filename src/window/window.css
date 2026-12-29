@@ -173,3 +173,26 @@ th {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+#trial-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+#trial-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#trial-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 160px;
+  overflow: auto;
+}
+#trial-changes li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}

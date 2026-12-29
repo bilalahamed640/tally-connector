@@ -13,6 +13,7 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "test:window": "playwright test",
+    "installer:trial": "node build.mjs --trial && electron-builder --win --x64 --publish never --config electron-builder.trial.yml",
     "installer": "node build.mjs && electron-builder --win --x64 --publish never",
     "lint": "oxlint --deny-warnings",
     "format": "prettier --write .",

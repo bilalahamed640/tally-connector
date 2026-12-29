@@ -163,6 +163,63 @@ $('itself').addEventListener('change', (event) => {
   void connector.setStartsItself((event.target as HTMLInputElement).checked);
 });
 
+if (connector.isTrial) void startTrial();
+
+async function startTrial(): Promise<void> {
+  document.title = 'Connector for Tally, writing trial';
+  $('app').hidden = true;
+  $('trial').hidden = false;
+  const today = new Date();
+  // The 2nd of this month, or the 1st on the first day. Educational Mode takes both.
+  const first = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  $<HTMLInputElement>('trial-day').value = `${first}-0${Math.min(today.getDate(), 2)}`;
+  const showChanges = async () => {
+    const changes = await connector.changes();
+    $('trial-changes').replaceChildren(
+      ...changes.toReversed().map((c) => {
+        const line = make('li');
+        const by = Math.round((c.after - c.before) * 1000) / 1000;
+        const what = `${c.item}: ${c.before} to ${c.after} ${c.unit} (${by > 0 ? '+' : ''}${by}), ${day(c.day)}.`;
+        const button = make('button', c.state === 'ready' ? 'Write it to Tally' : 'Send it again');
+        button.addEventListener('click', () => {
+          (button as HTMLButtonElement).disabled = true;
+          void attempt(connector.writeChange(c.id)).then(showChanges);
+        });
+        const state = {
+          ready: 'Not written yet.',
+          sending: 'It is not known whether Tally took it. Send it again to find out.',
+          refused: c.say,
+          written: c.say || 'Written.',
+        }[c.state];
+        line.append(make('b', what), make('span', ` ${state} `), button);
+        return line;
+      }),
+    );
+  };
+  $('trial-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const typed = $<HTMLInputElement>('trial-after').value.replaceAll(',', '').trim();
+    const wish = {
+      company: $<HTMLInputElement>('trial-company').value.trim(),
+      item: $<HTMLSelectElement>('trial-item').value,
+      after: typed ? Number(typed) : Number.NaN,
+      day: $<HTMLInputElement>('trial-day').value,
+    };
+    void attempt(connector.prepareChange(wish)).then(showChanges);
+  });
+  let known = '';
+  const showItems = async () => {
+    const names = (await connector.lists()).items.map((i) => i.name);
+    // Only when the items changed, so that a choice is not lost every minute.
+    if (names.join('\n') === known) return;
+    known = names.join('\n');
+    $('trial-item').replaceChildren(...names.map((name) => make('option', name)));
+  };
+  connector.onState(() => void showItems());
+  await showItems();
+  await showChanges();
+}
+
 connector.onState(show);
 void connector.state().then(show);
 void connector.startsItself().then((on) => {

@@ -1,7 +1,15 @@
-import { cp, rm } from 'node:fs/promises';
+import { cp, readFile, rm } from 'node:fs/promises';
 import { build } from 'esbuild';
 
-const shared = { bundle: true, logLevel: 'warning', target: 'es2023' };
+// The trial program is the only one that can write to Tally. The connector is built without that part.
+const trial = process.argv.includes('--trial');
+const shared = {
+  bundle: true,
+  logLevel: 'warning',
+  target: 'es2023',
+  define: { TRIAL: String(trial) },
+  minifySyntax: true,
+};
 await rm('dist', { recursive: true, force: true });
 await Promise.all([
   build({
@@ -18,3 +26,7 @@ await Promise.all([
   cp('src/window/window.css', 'dist/window.css'),
   cp('icon.png', 'dist/icon.png'),
 ]);
+const built = await readFile('dist/main.cjs', 'utf8');
+if (built.includes('<TALLYREQUEST>Import') !== trial) {
+  throw new Error('Only the trial program may be able to write to Tally');
+}

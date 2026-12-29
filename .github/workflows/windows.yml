@@ -55,6 +55,25 @@ jobs:
           Start-Process release\Connector-for-Tally-Setup.exe -ArgumentList '/S' -Wait
           if (-not (Test-Path $env:CONNECTOR_PROGRAM)) { throw 'The program is gone' }
           Get-Process 'Connector for Tally' -ErrorAction SilentlyContinue | Stop-Process -Force
+      - run: pnpm run installer:trial
+      - name: Install the writing trial beside it, and try it with the stand-in
+        shell: pwsh
+        run: |
+          Start-Process release-trial\Connector-Writing-Trial-Setup.exe -ArgumentList '/S' -Wait
+          $trial = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Connector for Tally Writing Trial.exe' | Select-Object -First 1
+          if (-not $trial) { throw 'The trial was not installed' }
+          if (-not (Test-Path $env:CONNECTOR_PROGRAM)) { throw 'The connector is gone' }
+          $env:TRIAL_PROGRAM = $trial.FullName
+          $env:TRIAL_PICTURE = 'release-trial/window.png'
+          pnpm exec playwright test --trace off trial
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Connector-Writing-Trial
+          path: |
+            release-trial/Connector-Writing-Trial-Setup.exe
+            release-trial/window.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:

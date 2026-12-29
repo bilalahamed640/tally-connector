@@ -1,4 +1,5 @@
 import type { State } from './connector.js';
+import type { Change } from './write.js';
 import type { Bill, Customer, Item } from './read.js';
 
 /** All that the window can ask for. It has no other way to the computer. */
@@ -15,4 +16,9 @@ export interface Bridge {
   save(): Promise<string>;
   startsItself(): Promise<boolean | null>;
   setStartsItself(on: boolean): Promise<void>;
+  /** Only in the trial program. The others say what went wrong in words, or give the change. */
+  isTrial: boolean;
+  changes(): Promise<Change[]>;
+  prepareChange(wish: Pick<Change, 'company' | 'item' | 'after' | 'day'>): Promise<string>;
+  writeChange(id: string): Promise<string>;
 }

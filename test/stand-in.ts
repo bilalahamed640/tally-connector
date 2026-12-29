@@ -49,6 +49,8 @@ export const ANSWERS: Record<string, string> = {
 export interface StandIn {
   url: string;
   asked: string[];
+  /** The entries that were written into it. */
+  entries: { id: string; xml: string }[];
   /** Can be changed while it runs. */
   answers: Record<string, string>;
   server: Server;
@@ -57,6 +59,7 @@ export interface StandIn {
 export async function standIn(from = ANSWERS, wide = false): Promise<StandIn> {
   const answers = { ...from };
   const asked: string[] = [];
+  const entries: StandIn['entries'] = [];
   const server = createServer((request, response) => {
     const parts: Buffer[] = [];
     request.on('data', (part: Buffer) => parts.push(part));
@@ -64,7 +67,10 @@ export async function standIn(from = ANSWERS, wide = false): Promise<StandIn> {
       const xml = Buffer.concat(parts).toString();
       asked.push(xml);
       const id = /<ID>([^<]*)<\/ID>/.exec(xml)?.[1] ?? '';
-      const answer = answers[id] ?? '<RESPONSE>Unknown Request, cannot be processed</RESPONSE>';
+      const answer =
+        written(xml, id, answers, entries) ??
+        answers[id] ??
+        '<RESPONSE>Unknown Request, cannot be processed</RESPONSE>';
       response.end(Buffer.from(answer, wide ? 'utf16le' : 'utf8'));
     });
   });
@@ -72,7 +78,45 @@ export async function standIn(from = ANSWERS, wide = false): Promise<StandIn> {
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     asked,
+    entries,
     answers,
     server,
   };
+}
+
+/** Takes a Stock Journal like Tally in Educational Mode, and finds it again. */
+function written(
+  xml: string,
+  id: string,
+  answers: Record<string, string>,
+  entries: StandIn['entries'],
+): string | undefined {
+  const field = (tag: string) => new RegExp(`<${tag}>([^<]*)<`).exec(xml)?.[1] ?? '';
+  if (id === 'Our Entries') {
+    const mark = /CONTAINS "([^"]*)"/.exec(xml)?.[1] ?? '';
+    const found = entries.flatMap((e, i) =>
+      e.id === mark
+        ? `<VOUCHER><VOUCHERNUMBER TYPE="String">${i + 1}</VOUCHERNUMBER><NARRATION TYPE="String">Trial of the connector, change ${e.id}</NARRATION></VOUCHER>`
+        : [],
+    );
+    return box(found.join(''));
+  }
+  if (id !== 'Vouchers') return undefined;
+  const counts = (created: number, exceptions: number, more = '') =>
+    `<RESPONSE><CREATED>${created}</CREATED><ALTERED>0</ALTERED>${more}<ERRORS>0</ERRORS><EXCEPTIONS>${exceptions}</EXCEPTIONS></RESPONSE>`;
+  if (!/(01|02|31)$/.test(field('DATE'))) return counts(0, 1);
+  const name = field('STOCKITEMNAME');
+  const old = answers['Our Items'] ?? '';
+  const place = old.indexOf(`<STOCKITEM NAME="${name}"`);
+  if (place < 0) return counts(0, 0, `<LINEERROR>Stock Item '${name}' does not exist!</LINEERROR>`);
+  const by = Number.parseFloat(field('ACTUALQTY')) * (xml.includes('ENTRIESIN') ? 1 : -1);
+  const changed = old
+    .slice(place)
+    .replace(
+      /(<CLOSINGBALANCE[^>]*>) ?(-?[\d,.]+)/,
+      (_, tag: string, n: string) => `${tag} ${Number(n.replaceAll(',', '')) + by}`,
+    );
+  answers['Our Items'] = old.slice(0, place) + changed;
+  entries.push({ id: /REMOTEID="([^"]*)"/.exec(xml)?.[1] ?? '', xml });
+  return counts(1, 0, '<LASTVCHID>7</LASTVCHID>');
 }

@@ -1,4 +1,5 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -15,6 +16,7 @@ import {
 import { Connector } from './connector.js';
 import { saveLists } from './files.js';
 import { readConnection } from './send.js';
+import { Writer, type Change } from './write.js';
 import { loadSettings, saveSettings, type Lock } from './settings.js';
 
 /** Windows starts it with this word, and then it stays in the corner next to the clock. */
@@ -22,7 +24,7 @@ const QUIET = '--quiet';
 const icon = nativeImage.createFromPath(join(__dirname, 'icon.png'));
 
 /** Only the installed program can start with Windows. */
-const canStartItself = app.isPackaged && process.platform === 'win32';
+const canStartItself = !TRIAL && app.isPackaged && process.platform === 'win32';
 const startItself = (on: boolean) => app.setLoginItemSettings({ openAtLogin: on, args: [QUIET] });
 
 let window: BrowserWindow | undefined;
@@ -61,6 +63,7 @@ function start(): void {
     },
   );
   answer(connector);
+  if (TRIAL) answerTrial(connector);
   // From the first start on it starts with Windows, until the person takes the tick away.
   const started = join(app.getPath('userData'), 'started');
   if (canStartItself && !existsSync(started)) {
@@ -108,6 +111,34 @@ function openWindow(): void {
     window?.hide();
   });
   void window.loadFile(join(__dirname, 'window.html'));
+}
+
+/** Only in the trial program. The build takes it out of the connector. */
+function answerTrial(connector: Connector): void {
+  const place = join(app.getPath('userData'), 'changes.json');
+  const changes = existsSync(place) ? (JSON.parse(readFileSync(place, 'utf8')) as Change[]) : [];
+  const writer = () =>
+    new Writer(connector.state.tally.address, changes, (all) => {
+      writeFileSync(`${place}.new`, JSON.stringify(all));
+      renameSync(`${place}.new`, place);
+    });
+  // One after the other, so that a double press can't send twice.
+  let last: Promise<unknown> = Promise.resolve();
+  const next = (work: () => Promise<unknown>) => {
+    const mine = last.then(() => attempt(work));
+    last = mine;
+    return mine;
+  };
+  ipcMain.handle('changes', () => changes);
+  ipcMain.handle('prepareChange', (_, wish: Parameters<Writer['prepare']>[1]) =>
+    next(() => writer().prepare(randomUUID(), wish)),
+  );
+  ipcMain.handle('writeChange', (_, id: unknown) =>
+    next(async () => {
+      await writer().write(String(id));
+      await connector.now();
+    }),
+  );
 }
 
 /** What went wrong in words, or nothing. */

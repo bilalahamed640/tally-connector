@@ -1,5 +1,5 @@
 /**
- * Everything that is sent to Tally. All of it asks Tally to export. Nothing here can add or change
+ * Everything that the connector sends to Tally. All of it asks Tally to export. Nothing here can add or change
  * an entry, and a test checks that.
  */
 
@@ -86,6 +86,6 @@ export function decode(bytes: Uint8Array): string {
   return new TextDecoder(wide ? 'utf-16le' : 'utf-8').decode(bytes);
 }
 
-function escape(text: string): string {
+export function escape(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }

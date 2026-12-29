@@ -48,3 +48,15 @@ other answers it shows the `message` of a JSON body and tries again after a minu
   Windows ("Connector for Windows")
 
 The installer is not signed, so Windows warns about an unknown publisher.
+
+## The writing trial
+
+`pnpm run installer:trial` makes another program, "Connector for Tally Writing Trial". It stands beside
+the connector and puts one stock change into a small test company, as a Stock Journal. It is not
+part of the connector: the build stops when the connector could write.
+
+- It writes only to a Tally on the same computer, while the typed test company is the only open one
+  and has at most 100 items.
+- Each change has an id, in the entry's text in Tally too. It is looked up before it is sent, so sending
+  it again adds nothing.
+- The form of the entry is not proven on a real Tally yet.

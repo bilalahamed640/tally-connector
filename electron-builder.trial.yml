@@ -1,0 +1,7 @@
+# Another program with its own folder, so that it stands beside the connector and changes nothing in it.
+extends: electron-builder.yml
+appId: app.connector-for-tally.trial
+productName: Connector for Tally Writing Trial
+extraMetadata: { name: connector-for-tally-trial, productName: Connector for Tally Writing Trial }
+directories: { output: release-trial }
+nsis: { artifactName: 'Connector-Writing-Trial-Setup.${ext}' }

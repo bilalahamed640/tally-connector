@@ -10,5 +10,5 @@
     "no-underscore-dangle": "off",
     "unicorn/consistent-function-scoping": "off"
   },
-  "ignorePatterns": ["dist/**", "release/**"]
+  "ignorePatterns": ["dist/**", "release/**", "release-trial/**"]
 }

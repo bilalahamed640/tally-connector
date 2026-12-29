@@ -161,6 +161,15 @@ export const readCustomers = (xml: string): Customer[] =>
     balance: -readAmount(text(x['CLOSINGBALANCE'])) || 0,
   }));
 
+/** Entries that carry our mark. An empty list is an answer too, unlike for the other lists. */
+export function readEntries(xml: string): { number: string; note: string }[] {
+  const data = child(child(child(parse(xml), 'ENVELOPE'), 'BODY'), 'DATA');
+  if (data === undefined) throw new Error('Tally did not say whether the entry is there.');
+  return many(child(child(data, 'COLLECTION'), 'VOUCHER'))
+    .filter(isNode)
+    .map((x) => ({ number: text(x['VOUCHERNUMBER']), note: text(x['NARRATION']) }));
+}
+
 /** The last ten digits, without +91 and spaces. */
 function readPhone(typed: string): string {
   const digits = typed.replace(/\D/g, '');

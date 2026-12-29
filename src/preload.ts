@@ -14,5 +14,9 @@ const bridge: Bridge = {
   save: () => ipcRenderer.invoke('save'),
   startsItself: () => ipcRenderer.invoke('startsItself'),
   setStartsItself: (on) => ipcRenderer.invoke('setStartsItself', on),
+  isTrial: TRIAL,
+  changes: () => ipcRenderer.invoke('changes'),
+  prepareChange: (wish) => ipcRenderer.invoke('prepareChange', wish),
+  writeChange: (id) => ipcRenderer.invoke('writeChange', id),
 };
 contextBridge.exposeInMainWorld('connector', bridge);
