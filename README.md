@@ -1,16 +1,18 @@
 # Connector for Tally
 
 A Windows app that runs next to TallyPrime. It reads the items, stock, customers and unpaid invoices
-of the open company, shows them, and sends them to an app of yours every 15 minutes.
+of the open company, shows them, and sends them to an app of yours. It reads about every
+minute, less often when Tally is slow, and sends when something changed, or after 15 minutes.
 
 - It only asks Tally to export. Nothing in Tally changes.
 - It only makes calls: to Tally on the same computer, and out to your app over https. It opens
   nothing, so Tally and the office network stay closed to the internet.
 - It belongs to no project. Any app can take what it sends.
 
-It is a first version, tested only against `test/stand-in.ts`, which is written from Tally's public
-documentation. The real answers may differ in places. "Save as Excel" also saves the answers of
-Tally word for word, so that a difference can be added to the stand-in.
+It is a first version. Items and stock were read from a real TallyPrime in Educational Mode. Customers
+and unpaid invoices were only tried with `test/stand-in.ts`, which is written from Tally's public
+documentation. "Save as Excel" also saves the answers of Tally word for word, so that a difference can
+be added to the stand-in.
 
 ## Connect an app
 

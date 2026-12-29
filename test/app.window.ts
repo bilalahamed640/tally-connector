@@ -69,6 +69,7 @@ test('shows what Tally holds, connects to an app, and remembers it', async () =>
   }
 
   const second = await start();
+  if (installed) await expect(second.page.getByLabel('Start with Windows')).toBeChecked();
   await expect(second.page.getByText(/Test app, Calicut/)).toBeVisible();
   await expect(second.page.getByText('Connected', { exact: true })).toBeVisible();
   await second.program.close();

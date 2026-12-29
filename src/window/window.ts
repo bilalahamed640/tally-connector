@@ -72,7 +72,7 @@ function show(state: State): void {
   const { tally, app, busy } = state;
   tag('tally-tag', tally.ok, 'Answers', 'With a problem', busy ? 'Looking' : 'Not read');
   $('tally-say').textContent = tally.ok
-    ? `Company: ${tally.company}. Last read ${at(tally.readAt ?? '')}.`
+    ? `Company: ${tally.company}. Last read ${at(tally.readAt ?? '')}. It reads again by itself.`
     : tally.problem || `Looking for Tally at ${tally.address}`;
   $('help').hidden = tally.ok === true;
   $('company-line').hidden = tally.open.length < 2;
@@ -93,7 +93,7 @@ function show(state: State): void {
   tag('app-tag', app ? app.ok : null, 'Connected', 'With a problem', app ? 'Waiting' : 'None');
   $('app-say').textContent = !app
     ? 'Get a connection file from your app and choose it here. Without an app you can still look at the lists below.'
-    : `${app.name} (${app.host}). ${app.problem} ${app.sentAt ? `Last sent ${at(app.sentAt)}.` : 'Nothing sent yet.'}`;
+    : `${app.name} (${app.host}). ${app.problem} ${app.sentAt ? `Last sent ${at(app.sentAt)}. It sends again when something changes.` : 'Nothing sent yet.'}`;
   $('connect').textContent = app ? 'Choose another file' : 'Choose the connection file';
   $('disconnect').hidden = !app;
 
@@ -111,7 +111,7 @@ function show(state: State): void {
     }),
   );
   $('total').textContent = tally.readAt ? LISTS[chosen].total(state) : 'Nothing was read yet.';
-  void showRows(`${tally.readAt} ${chosen}`);
+  void showRows(`${tally.change} ${tally.address} ${chosen}`);
 }
 
 async function showRows(wanted: string): Promise<void> {

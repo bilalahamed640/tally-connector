@@ -49,10 +49,13 @@ export const ANSWERS: Record<string, string> = {
 export interface StandIn {
   url: string;
   asked: string[];
+  /** Can be changed while it runs. */
+  answers: Record<string, string>;
   server: Server;
 }
 
-export async function standIn(answers = ANSWERS, wide = false): Promise<StandIn> {
+export async function standIn(from = ANSWERS, wide = false): Promise<StandIn> {
+  const answers = { ...from };
   const asked: string[] = [];
   const server = createServer((request, response) => {
     const parts: Buffer[] = [];
@@ -66,5 +69,10 @@ export async function standIn(answers = ANSWERS, wide = false): Promise<StandIn>
     });
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, asked, server };
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    asked,
+    answers,
+    server,
+  };
 }

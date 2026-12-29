@@ -1,7 +1,7 @@
 {
   "name": "connector-for-tally",
   "productName": "Connector for Tally",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reads TallyPrime on this computer and sends its lists to an app",
   "author": "Connector for Tally",
   "private": true,

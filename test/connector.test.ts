@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readSheet } from 'read-excel-file/node';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { Connector, START, type Settings, type State } from '../src/connector.js';
+import { Connector, pauseAfter, START, type Settings, type State } from '../src/connector.js';
 import { saveLists } from '../src/files.js';
 import { checkAddress, readConnection } from '../src/send.js';
 import { loadSettings, saveSettings, type Lock } from '../src/settings.js';
@@ -88,6 +88,35 @@ test('sends everything to the app, and never shows the key', async () => {
   });
   expect(c.state.app).toMatchObject({ name: 'Test app', ok: true });
   expect(JSON.stringify(shown)).not.toContain('secret-key');
+});
+
+test('sends again only when something changed, or when Tally is back', async () => {
+  const c = start({ connection: connection() });
+  await c.now();
+  await c.now();
+  expect(calls).toHaveLength(1);
+  const { change } = c.state.tally;
+
+  tally.answers['Our Items'] = (ANSWERS['Our Items'] ?? '').replace(' 1,200 pcs', ' 1,150 pcs');
+  await c.now();
+  expect(calls).toHaveLength(2);
+  expect((calls[1]?.body.items as { stock: number }[] | undefined)?.[0]?.stock).toBe(1150);
+  expect(c.state.tally.change).toBe(change + 1);
+
+  tally.answers['Our Companies'] = '';
+  await c.now();
+  tally.answers['Our Companies'] = ANSWERS['Our Companies'] ?? '';
+  await c.now();
+  expect(calls.map((x) => x.path?.split('/').at(-1))).toEqual([
+    'reading',
+    'reading',
+    'problem',
+    'reading',
+  ]);
+});
+
+test('reads every minute, and less often when Tally is slow', () => {
+  expect([50, 3000, 10_000, 600_000].map(pauseAfter)).toEqual([60_000, 60_000, 200_000, 900_000]);
 });
 
 test('tells the app when Tally is off, and keeps showing the last lists', async () => {

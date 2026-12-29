@@ -1,3 +1,4 @@
+import { existsSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -19,6 +20,10 @@ import { loadSettings, saveSettings, type Lock } from './settings.js';
 /** Windows starts it with this word, and then it stays in the corner next to the clock. */
 const QUIET = '--quiet';
 const icon = nativeImage.createFromPath(join(__dirname, 'icon.png'));
+
+/** Only the installed program can start with Windows. */
+const canStartItself = app.isPackaged && process.platform === 'win32';
+const startItself = (on: boolean) => app.setLoginItemSettings({ openAtLogin: on, args: [QUIET] });
 
 let window: BrowserWindow | undefined;
 let tray: Tray | undefined;
@@ -56,6 +61,12 @@ function start(): void {
     },
   );
   answer(connector);
+  // From the first start on it starts with Windows, until the person takes the tick away.
+  const started = join(app.getPath('userData'), 'started');
+  if (canStartItself && !existsSync(started)) {
+    startItself(true);
+    writeFileSync(started, '');
+  }
 
   tray = new Tray(icon.resize({ width: 16, height: 16 }));
   tray.setToolTip('Connector for Tally');
@@ -146,12 +157,10 @@ function answer(connector: Connector): void {
       if (filePaths[0]) await shell.openPath(await saveLists(filePaths[0], connector));
     }),
   );
-  // Only the installed program can start with Windows.
-  const can = app.isPackaged && process.platform === 'win32';
   ipcMain.handle('startsItself', () =>
-    can ? app.getLoginItemSettings({ args: [QUIET] }).openAtLogin : null,
+    canStartItself ? app.getLoginItemSettings({ args: [QUIET] }).openAtLogin : null,
   );
   ipcMain.handle('setStartsItself', (_, on: unknown) => {
-    if (can) app.setLoginItemSettings({ openAtLogin: on === true, args: [QUIET] });
+    if (canStartItself) startItself(on === true);
   });
 }

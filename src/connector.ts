@@ -12,9 +12,11 @@ import {
 import { KeyStopped, sendProblem, sendReading, type Connection } from './send.js';
 
 const MINUTE = 60_000;
-/** Tally is read again after this many minutes, and sooner after a problem. */
-export const EVERY = 15;
-const AGAIN = 1;
+/** The app hears from the connector at least this often, also when nothing changed. */
+const EVERY = 15 * MINUTE;
+
+/** A minute, and longer when Tally is slow, so that reading takes a twentieth of its time at most. */
+export const pauseAfter = (took: number) => Math.min(Math.max(MINUTE, took * 20), EVERY);
 
 export interface Settings {
   tally: string;
@@ -34,6 +36,8 @@ export interface State {
     open: string[];
     company: string;
     readAt: string | null;
+    /** Goes up when the lists are not the same as before. */
+    change: number;
   };
   counts: { items: number; customers: number; bills: number };
   totals: { stock: number; owed: number; bills: number };
@@ -59,6 +63,10 @@ export class Connector {
   private holds: Holds | null = null;
   private timer: NodeJS.Timeout | undefined;
   private running: Promise<void> | null = null;
+  private took = 0;
+  /** The lists as they are now, and as the app has them. */
+  private text = '';
+  private sent = { text: '', at: 0 };
   private answers = new Map<Question, string>();
   private readonly tally: State['tally'];
   private app: State['app'] = null;
@@ -75,6 +83,7 @@ export class Connector {
       open: [],
       company: settings.company,
       readAt: null,
+      change: 0,
     };
     this.app = appOf(settings.connection);
   }
@@ -109,8 +118,7 @@ export class Connector {
     clearTimeout(this.timer);
     this.running ??= this.round().finally(() => {
       this.running = null;
-      const fine = this.tally.ok && (this.app?.ok !== false || this.app.problem === STOPPED);
-      this.timer = setTimeout(() => void this.now(), (fine ? EVERY : AGAIN) * MINUTE);
+      this.timer = setTimeout(() => void this.now(), pauseAfter(this.took));
       this.show(this.state);
     });
     this.show(this.state);
@@ -141,6 +149,7 @@ export class Connector {
     await this.running;
     this.keep({ connection });
     this.app = appOf(connection);
+    this.sent = { text: '', at: 0 };
     await this.now();
   }
 
@@ -151,8 +160,12 @@ export class Connector {
 
   private async round(): Promise<void> {
     const { connection } = this.settings;
+    const start = Date.now();
     try {
       this.holds = await this.read();
+      const text = JSON.stringify(this.holds);
+      if (text !== this.text) this.tally.change++;
+      this.text = text;
       Object.assign(this.tally, {
         ok: true,
         problem: '',
@@ -162,13 +175,21 @@ export class Connector {
     } catch (error) {
       Object.assign(this.tally, { ok: false, problem: words(error) });
     }
+    this.took = Date.now() - start;
     this.show(this.state);
     if (!connection || !this.app || this.app.problem === STOPPED) return;
     try {
       if (this.tally.ok && this.holds) {
+        const old = Date.now() - this.sent.at >= EVERY;
+        if (this.app.ok && this.text === this.sent.text && !old) return;
         await sendReading(connection, this.holds);
+        this.sent = { text: this.text, at: Date.now() };
         this.app.sentAt = new Date().toISOString();
-      } else await sendProblem(connection, this.tally.problem);
+      } else {
+        await sendProblem(connection, this.tally.problem);
+        // So that the app hears it when Tally is back, also without a change.
+        this.sent.at = 0;
+      }
       Object.assign(this.app, { ok: true, problem: '' });
     } catch (error) {
       const problem = error instanceof KeyStopped ? STOPPED : words(error);

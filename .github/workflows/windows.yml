@@ -47,9 +47,14 @@ jobs:
           Start-Sleep 10
           $running = Get-Process 'Connector for Tally'
           $open = Get-NetTCPConnection -State Listen | Where-Object { $running.Id -contains $_.OwningProcess }
-          $running | Stop-Process -Force
           if ($open) { $open | Format-Table; throw 'It listens on a port' }
           "$($running.Count) processes, none listens"
+      - name: A newer version goes over a running one
+        shell: pwsh
+        run: |
+          Start-Process release\Connector-for-Tally-Setup.exe -ArgumentList '/S' -Wait
+          if (-not (Test-Path $env:CONNECTOR_PROGRAM)) { throw 'The program is gone' }
+          Get-Process 'Connector for Tally' -ErrorAction SilentlyContinue | Stop-Process -Force
       - uses: actions/upload-artifact@v7
         if: always()
         with:
